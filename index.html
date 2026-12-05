@@ -158,7 +158,8 @@ tr.cur td{font-weight:700;background:color-mix(in srgb,var(--accent) 18%,transpa
         <tr><td>596万〜</td><td>超過分12%</td><td class="num">355,800</td></tr>
       </tbody>
     </table>
-    <p class="foot">掲示の表から読み取った計算です。税金・社会保険料を引く前の金額で、端数は円未満切り捨て。金額の横の＋−は、掲示の例(売上466万円・事故なし)を66乗務で計算した額との差です(年功は差に含めません)。年功は掲示の例(7年10か月で13,670円)を基準に、勤続月数に比例させて10円単位で出した推定です。無事故は事故なし・66乗務以上・売上436万円以上で6,000円。</p>
+    <p class="foot">掲示の表から読み取った計算です。税金・社会保険料を引く前の金額で、端数は円未満切り捨て。金額の横の＋−は、掲示の例(売上466万円・事故なし)を66乗務で計算した額との差です(年功は差に含めません)。年功は掲示の例(7年10か月で13,670円)を基準に、勤続月数に比例させて10円単位で出した推定です。無事故は事故なし・66出番以上・売上436万円以上で6,000円。</p>
+    <p class="foot">このページはアクセス数だけを計測しています(Cookieなし。入力した数字は送りません)。<span id="visits" hidden></span></p>
   </section>
 </main>
 
@@ -228,6 +229,8 @@ $("reset").addEventListener("click",()=>{apply(TPL);calc()});
 let saved=null;try{saved=JSON.parse(localStorage.getItem("bonusCalc3")||"null")}catch(e){}
 apply(TPL);calc();
 if(saved&&saved.yrs!=null){apply(saved);calc()}
+fetch("https://hanedasignal.goatcounter.com/counter/"+encodeURIComponent(location.pathname)+".json").then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.count)return;const v=$("visits");v.textContent=" アクセス "+j.count+" 回";v.hidden=false}).catch(()=>{});
 </script>
+<script data-goatcounter="https://hanedasignal.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
