@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026,R8下半期ボーナス計算機</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* layout: 合計は上に固定。その下に4項目(歩合・基本・年功・無事故)を1画面に積み、各項目の右上に金額。行灯の黄が唯一のアクセント */
+:root{--bg:#eef0f4;--card:#ffffff;--ink:#141b2d;--sub:#5d6680;--line:#d5d9e3;--accent:#e8a800;--accent-ink:#1a1400;--ok:#1d7d4f;--ng:#b3402a;--hero:#141b2d;--hero-ink:#f3f5fa;--hero-accent:#ffc21a;
+--body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;--num:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d1220;--card:#171e31;--ink:#eef1f8;--sub:#98a2bd;--line:#2b3450;--accent:#ffc21a;--ok:#58c98f;--ng:#f08a70;--hero:#060a14}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d1220;--card:#171e31;--ink:#eef1f8;--sub:#98a2bd;--line:#2b3450;--accent:#ffc21a;--ok:#58c98f;--ng:#f08a70;--hero:#060a14}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.5}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums}
+h1,h2{margin:0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:sticky;top:0;z-index:5;background:var(--hero);color:var(--hero-ink);padding:6px 14px 5px;border-bottom:1px solid var(--line)}
+.hero .w{max-width:520px;margin:0 auto}
+.hero .t{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#reset{flex:none;font:700 14px var(--body);color:var(--hero-ink);background:transparent;border:1px solid color-mix(in srgb,var(--hero-ink) 45%,transparent);border-radius:99px;padding:3px 10px;cursor:pointer}
+.sum{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.sum .l{font-size:14px;line-height:1.7;white-space:nowrap}
+.sum .r{display:flex;flex-direction:column;align-items:flex-end;min-height:56px;justify-content:flex-end}
+.total{white-space:nowrap;font-size:38px;font-weight:600;line-height:1.1;color:var(--hero-accent)}
+.total small{font-family:var(--body);font-size:17px;margin-left:3px}
+.stats{display:flex;justify-content:space-between;gap:6px;font-size:13px;align-items:baseline;white-space:nowrap;margin-top:3px;padding-top:2px;border-top:1px solid color-mix(in srgb,var(--hero-ink) 22%,transparent)}
+.stats b{font-size:17px;font-weight:600;color:var(--hero-accent)}
+.dl{font-size:13px;white-space:nowrap}
+.delta{font:600 15px var(--num);white-space:nowrap}
+.delta.up{color:var(--ok)}.delta.dn{color:var(--ng)}
+.hero .delta.up{color:#6fe0a6}.hero .delta.dn{color:#ff9d85}
+</style>
+<div class="hero">
+  <div class="w">
+    <div class="t"><h1>2026,R8下半期ボーナス計算機</h1></div>
+    <div class="sum" aria-live="polite">
+      <span class="l">合計(控除前)<br><button type="button" id="reset">66乗務に戻す</button></span>
+      <span class="r"><span class="dl"><span id="dLab"></span><span class="delta" id="dTotal"></span></span><span class="total num"><span id="total"></span><small>円</small></span></span>
+    </div>
+    <div class="stats"><span>出番平均 <b class="num" id="avg"></b></span><span>月売上 <b class="num" id="mSales"></b></span><span>月 <b class="num" id="perMonth"></b> 出番</span></div>
+  </div>
+</div>
+
+<style>
+main{max-width:520px;margin:0 auto;padding:6px 10px 36px;display:flex;flex-direction:column;gap:6px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px 12px 7px;display:flex;flex-direction:column;gap:4px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.name{font-size:19px;font-weight:700;min-width:0}
+.name small{font-size:14px;font-weight:500;color:var(--sub);margin-left:6px}
+#buaiNote{display:none}
+.name small.ok{color:var(--ok)}.name small.ng{color:var(--ng)}
+.right{display:flex;align-items:baseline;gap:8px;flex:none}
+.amt{font-size:25px;font-weight:600}
+.amt small{font-family:var(--body);font-size:15px;margin-left:2px}
+.item.off .amt{opacity:.45}
+.in{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden;min-width:0}
+.in input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:600 22px var(--num);padding:4px 10px;text-align:right}
+.in input:focus{outline:none}
+.in:focus-within{outline:3px solid var(--accent);outline-offset:1px}
+.in u{text-decoration:none;padding:0 10px 0 0;color:var(--sub);font-size:16px;white-space:nowrap}
+.in u.pre{padding:0 0 0 10px}
+.in button{flex:none;width:44px;padding:0;align-self:stretch;border:0;background:var(--card);color:var(--ink);font:600 26px var(--num);cursor:pointer}
+.in button:first-child{border-right:1px solid var(--line)}
+.in button:last-of-type{border-left:1px solid var(--line)}
+.in button:active{background:var(--accent);color:var(--accent-ink)}
+input[type=range]{width:100%;margin:0;accent-color:var(--accent);height:22px}
+.tiers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.tiers div{border-radius:6px;background:var(--bg);border:1px solid var(--line);text-align:center;padding:2px 0 3px;display:flex;flex-direction:column;line-height:1.25;opacity:.45}
+.tiers div.on{opacity:1;background:color-mix(in srgb,var(--accent) 22%,var(--card));border-color:var(--accent)}
+.tiers b{font-size:16px}
+.tiers span{font-size:13px;font-weight:600;letter-spacing:-.03em}
+.kin{display:flex;gap:6px}
+.kin .in:first-child{flex:1.65}.kin .in:last-child{flex:1}
+.kin .in button{width:32px;font-size:14px;border:0;border-right:1px solid var(--line)}
+.kin .in u~button{border-right:0;border-left:1px solid var(--line)}
+.kin .in input{text-align:center;padding:4px 0}
+.kin .in u{padding:0 5px 0 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.sw{display:flex;gap:4px;flex:none}
+.cond{font-size:15px;color:var(--sub);line-height:1.35}
+.mnote{font-weight:700;white-space:nowrap}.mnote.ok{color:var(--ok)}.mnote.ng{color:var(--ng)}
+.sw button{padding:4px 9px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 16px var(--body);cursor:pointer;white-space:nowrap}
+.sw button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+</style>
+<main>
+  <section class="item">
+    <div class="top"><span class="name">歩合<small id="buaiNote"></small></span><span class="right"><span class="delta" id="dBuai"></span><b class="amt num"><span id="buai"></span><small>円</small></b></span></div>
+    <div class="in"><u class="pre">売上合計</u><input id="sales" type="text" inputmode="numeric" autocomplete="off" value="4,660,000" aria-label="下半期の売上合計"><u>円</u></div>
+    <input id="salesRange" type="range" min="200" max="1500" step="1" value="466" aria-label="下半期の売上合計(万円)">
+    <div class="tiers" id="tiers" aria-label="歩合の段階ごとの内訳">
+      <div><b></b><span class="num"></span></div><div><b>+8%</b><span class="num"></span></div><div><b>+10%</b><span class="num"></span></div><div><b>+11.5%</b><span class="num"></span></div><div><b>+12%</b><span class="num"></span></div>
+    </div>
+  </section>
+
+  <section class="item">
+    <div class="top"><span class="name">基本<small>乗務数×単価</small></span><span class="right"><span class="delta" id="dKihon"></span><b class="amt num"><span id="kihon"></span><small>円</small></b></span></div>
+    <div class="two">
+      <div class="in"><button type="button" id="jm" aria-label="1乗務減らす">−</button><input id="jomu" type="text" inputmode="numeric" autocomplete="off" value="66" style="text-align:center;padding:4px 2px" aria-label="乗務数"><button type="button" id="jp" aria-label="1乗務増やす">+</button></div>
+      <div class="in"><u class="pre">×</u><input id="tanka" type="text" inputmode="numeric" autocomplete="off" value="966" aria-label="1乗務あたりの単価"><u>円</u></div>
+    </div>
+    <input id="jomuRange" type="range" min="0" max="90" step="1" value="66" aria-label="乗務数">
+  </section>
+
+  <section class="item">
+    <div class="top"><span class="name">年功<small>勤続</small></span><span class="right"><span class="delta" id="dNenko"></span><b class="amt num"><span id="nenko"></span><small>円</small></b></span></div>
+    <div class="kin">
+      <div class="in"><button type="button" data-k="-120" aria-label="10年減らす">−10</button><button type="button" data-k="-12" aria-label="1年減らす">−1</button><input id="yrs" type="text" inputmode="numeric" autocomplete="off" value="7" aria-label="勤続年数"><u>年</u><button type="button" data-k="12" aria-label="1年増やす">+1</button><button type="button" data-k="120" aria-label="10年増やす">+10</button></div>
+      <div class="in"><button type="button" data-k="-1" aria-label="1か月減らす">−1</button><input id="mos" type="text" inputmode="numeric" autocomplete="off" value="10" aria-label="勤続月数"><u>月</u><button type="button" data-k="1" aria-label="1か月増やす">+1</button></div>
+    </div>
+    <input id="kinRange" type="range" min="0" max="480" step="1" value="94" aria-label="勤続(月数)">
+  </section>
+
+  <section class="item" id="mujikoItem">
+    <div class="top" style="align-items:center"><span class="name">無事故</span><span class="sw"><button type="button" id="accNo" aria-pressed="true">事故なし</button><button type="button" id="accYes" aria-pressed="false">あり</button></span><span class="right"><span class="delta" id="dMujiko" hidden></span><b class="amt num"><span id="mujiko"></span><small>円</small></b></span></div>
+    <div class="cond">66出番以上・売上436万円以上が必要 <b class="mnote" id="mujikoNote"></b></div>
+  </section>
+
+<style>
+.ref{padding:14px 12px}
+h2{font-size:17px;font-weight:700;color:var(--sub);letter-spacing:.06em}
+.bar{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:30px 0 4px}
+.bar i{height:14px;border-radius:3px;background:var(--line)}
+.bar i.on{background:var(--accent)}
+.pin{position:absolute;top:-25px;transform:translateX(-50%);font:600 14px var(--num);white-space:nowrap;transition:left .15s}
+.pin::after{content:"";position:absolute;left:50%;top:22px;width:2px;height:20px;background:var(--ink);transform:translateX(-50%)}
+.edges{position:relative;height:22px;font:500 14px var(--num);color:var(--sub)}
+.edges span{position:absolute;transform:translateX(-50%)}
+.hints{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:17px;margin-top:8px}
+th,td{padding:7px 3px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:15px;color:var(--sub);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+tr.cur td{font-weight:700;background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.foot{font-size:15px;color:var(--sub);margin:10px 0 0;line-height:1.7}
+</style>
+  <section class="item ref">
+    <h2>歩合ライン(下半期の売上合計)</h2>
+    <div class="bar" id="bar"><i></i><i></i><i></i><i></i><i></i><div class="pin" id="pin"></div></div>
+    <div class="edges"><span style="left:20%">336万</span><span style="left:40%">436万</span><span style="left:60%">496万</span><span style="left:80%">596万</span></div>
+    <ul class="hints"><li id="hNow"></li><li id="hNext"></li></ul>
+    <table>
+      <thead><tr><th>売上合計</th><th>率</th><th>到達時の歩合</th></tr></thead>
+      <tbody id="tbl">
+        <tr><td>336万未満</td><td>全体の1%</td><td class="num">—</td></tr>
+        <tr><td>336万〜</td><td>超過分8%</td><td class="num">100,800</td></tr>
+        <tr><td>436万〜</td><td>超過分10%</td><td class="num">180,800</td></tr>
+        <tr><td>496万〜</td><td>超過分11.5%</td><td class="num">240,800</td></tr>
+        <tr><td>596万〜</td><td>超過分12%</td><td class="num">355,800</td></tr>
+      </tbody>
+    </table>
+    <p class="foot">掲示の表から読み取った計算です。税金・社会保険料を引く前の金額で、端数は円未満切り捨て。金額の横の＋−は、掲示の例(売上466万円・事故なし)を66乗務で計算した額との差です(年功は差に含めません)。年功は掲示の例(7年10か月で13,670円)を基準に、勤続月数に比例させて10円単位で出した推定です。無事故は事故なし・66乗務以上・売上436万円以上で6,000円。</p>
+  </section>
+</main>
+
+<script>
+const T=[3360000,4360000,4960000,5960000],BASE=[100800,180800,240800,355800],RATE=[80,100,115,120];
+const NAMES=["全体の1%","積算8%","積算10%","積算11.5%","積算12%"];
+const TPL={sales:4660000,jomu:66,tanka:966,yrs:7,mos:10,accident:false};
+function tier(x){let t=0;for(const v of T)if(x>=v)t++;return t}
+function buai(x){const t=tier(x);if(t===0)return Math.floor(x/100);return BASE[t-1]+Math.floor((x-T[t-1])*RATE[t-1]/1000)}
+const $=id=>document.getElementById(id);
+const yen=n=>Math.round(n).toLocaleString("ja-JP");
+const val=id=>{const n=parseInt(String($(id).value).replace(/[^\d]/g,""),10);return isNaN(n)?0:n};
+let accident=false,base=null;
+function calc(){
+  const sales=val("sales"),jomu=val("jomu"),tanka=val("tanka"),yrs=val("yrs"),mos=val("mos");
+  const t=tier(sales);
+  const cur={Buai:buai(sales),Kihon:jomu*tanka,Nenko:Math.round(13670*(yrs*12+mos)/94/10)*10};
+  const okJ=jomu>=66,okS=sales>=4360000;
+  cur.Mujiko=!accident&&okJ&&okS?6000:0;
+  cur.Total=cur.Buai+cur.Kihon+cur.Nenko+cur.Mujiko;
+  $("total").textContent=yen(cur.Total);$("total").parentElement.style.fontSize=cur.Total>=1e6?"31px":"";$("buai").textContent=yen(cur.Buai);$("kihon").textContent=yen(cur.Kihon);
+  $("nenko").textContent=yen(cur.Nenko);$("mujiko").textContent=yen(cur.Mujiko);
+  $("buaiNote").textContent=NAMES[t];if(!base)base={...cur};base.Total+=cur.Nenko-base.Nenko;base.Nenko=cur.Nenko;$("dLab").textContent=cur.Total!==base.Total?"例との差 ":"";
+  $("jomuRange").value=jomu;$("kinRange").value=yrs*12+mos;
+  $("avg").textContent=jomu?yen(Math.floor(sales/jomu)):"—";$("perMonth").textContent=(jomu/6).toFixed(1);$("mSales").textContent=(sales/60000).toLocaleString("ja-JP",{maximumFractionDigits:1})+"万";
+  // 無事故の状態
+  const n=$("mujikoNote");$("mujikoItem").className="item"+(cur.Mujiko?"":" off");
+  if(accident){n.className="mnote ng";n.textContent="事故ありで対象外"}
+  else if(okJ&&okS){n.className="mnote ok";n.textContent="達成"}
+  else{n.className="mnote ng";const q=[];if(!okJ)q.push("あと"+(66-jomu)+"出番");if(!okS)q.push("売上あと"+yen(4360000-sales)+"円");n.textContent=q.join("、")}
+  // 変化額: 掲示の例(売上466万・66乗務・7年10か月・事故なし)との差を出し続ける
+  if(!base)base={...cur};
+  const lo0=[0,...T],hi0=[...T,Infinity],R0=[30,...RATE];
+  document.querySelectorAll("#tiers div").forEach((el,i)=>{
+    const on=i===0||t>=i;el.className=on?"on":"";
+    let a=0;if(t===0){if(i===0)a=cur.Buai}else if(on)a=Math.floor((Math.min(sales,hi0[i])-lo0[i])*R0[i]/1000);
+    if(i===0)el.firstChild.textContent=t===0?"1%":"3%";
+    el.lastChild.textContent=on?yen(a):"—";
+  });
+  for(const k in cur){const d=cur[k]-base[k],el=$("d"+k);el.textContent=d?(d>0?"+":"−")+yen(Math.abs(d)):"";el.className="delta "+(d>0?"up":"dn")}
+  // 歩合ライン
+  const lo=[2360000,...T],hi=[...T,6960000];
+  const frac=Math.min(1,Math.max(0,(sales-lo[t])/(hi[t]-lo[t])));
+  const man=(sales/10000).toLocaleString("ja-JP",{maximumFractionDigits:1})+"万";
+  $("pin").style.left=Math.min(93,Math.max(7,(t+frac)/5*100))+"%";$("pin").textContent=man;
+  document.querySelectorAll("#bar i").forEach((el,i)=>el.className=i<=t?"on":"");
+  document.querySelectorAll("#tbl tr").forEach((el,i)=>el.className=i===t?"cur":"");
+  $("hNow").textContent="今: 売上1万円ごとに歩合 +"+yen(t===0?100:RATE[t-1]*10)+"円";
+  $("hNext").textContent=t<4?"次: "+(T[t]/10000)+"万円まで あと"+yen(T[t]-sales)+"円":"最上段です";
+  try{localStorage.setItem("bonusCalc3",JSON.stringify({sales,jomu,tanka,yrs,mos,accident}))}catch(e){}
+}
+function apply(s){$("sales").value=yen(s.sales);$("salesRange").value=Math.round(s.sales/10000);$("jomu").value=s.jomu;$("tanka").value=yen(s.tanka);$("yrs").value=s.yrs;$("mos").value=s.mos;accident=!!s.accident;$("accNo").setAttribute("aria-pressed",String(!accident));$("accYes").setAttribute("aria-pressed",String(accident))}
+function fmt(id){$(id).value=yen(val(id))}
+$("sales").addEventListener("input",()=>{$("salesRange").value=Math.round(val("sales")/10000);calc()});
+$("sales").addEventListener("blur",()=>fmt("sales"));
+$("salesRange").addEventListener("input",e=>{$("sales").value=yen(e.target.value*10000);calc()});
+["jomu","tanka","yrs","mos"].forEach(id=>{$(id).addEventListener("input",calc);$(id).addEventListener("blur",()=>fmt(id))});
+$("jomuRange").addEventListener("input",e=>{$("jomu").value=e.target.value;calc()});
+$("kinRange").addEventListener("input",e=>{const v=+e.target.value;$("yrs").value=Math.floor(v/12);$("mos").value=v%12;calc()});
+document.querySelectorAll("[data-k]").forEach(b=>b.addEventListener("click",()=>{const v=Math.min(480,Math.max(0,val("yrs")*12+val("mos")+(+b.dataset.k)));$("yrs").value=Math.floor(v/12);$("mos").value=v%12;calc()}));
+$("jm").addEventListener("click",()=>{$("jomu").value=Math.max(0,val("jomu")-1);calc()});
+$("jp").addEventListener("click",()=>{$("jomu").value=val("jomu")+1;calc()});
+$("accNo").addEventListener("click",()=>{apply({...read(),accident:false});calc()});
+$("accYes").addEventListener("click",()=>{apply({...read(),accident:true});calc()});
+function read(){return{sales:val("sales"),jomu:val("jomu"),tanka:val("tanka"),yrs:val("yrs"),mos:val("mos"),accident}}
+$("reset").addEventListener("click",()=>{apply(TPL);calc()});
+let saved=null;try{saved=JSON.parse(localStorage.getItem("bonusCalc3")||"null")}catch(e){}
+apply(TPL);calc();
+if(saved&&saved.yrs!=null){apply(saved);calc()}
+</script>
+</body>
+</html>
